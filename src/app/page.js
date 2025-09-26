@@ -1,103 +1,892 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.js
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Search, 
+  Filter, 
+  ChevronLeft, 
+  ChevronRight,
+  Package,
+  ShoppingBag,
+  TrendingUp,
+  Eye,
+  EyeOff,
+  Menu,
+  X,
+  Home,
+  Settings,
+  Upload,
+  DollarSign,
+  BarChart3,
+  Calendar,
+  Users,
+  ArrowUp,
+  ArrowDown,
+  RefreshCw,
+  Download,
+  Store,
+  ChevronDown,
+  ChevronUp,
+  ImageIcon,
+  Tag,
+  FileText,
+  Star,
+  Globe,
+  Save,
+  AlertCircle,
+  Check,
+  Loader
+} from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, Area, AreaChart } from 'recharts';
+import AddProductPage from './components/AddProduct';
+import EditProductPage from './components/EditProduct';
+import ViewProducts from './components/ViewProducts';
+import ProductDetailsPage from './components/ProductDetails';
+import AdminOrders from './components/AdminOrders';
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+const AdminPanel = () => {
+  const [selectedProductForEdit, setSelectedProductForEdit] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [stats, setStats] = useState({});
+  const [ecommerceOpen, setEcommerceOpen] = useState(false);
+  const [selectedProductForDetails, setSelectedProductForDetails] = useState(null);
+
+  // Analytics States
+  const [salesData, setSalesData] = useState([]);
+  const [productPerformance, setProductPerformance] = useState([]);
+  const [categoryPerformance, setCategoryPerformance] = useState([]);
+  const [revenueMetrics, setRevenueMetrics] = useState({});
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState('monthly');
+  const [analyticsYear, setAnalyticsYear] = useState(new Date().getFullYear());
+  const [analyticsMonth, setAnalyticsMonth] = useState(new Date().getMonth() + 1);
+
+  const periods = ['daily', 'weekly', 'monthly', 'yearly'];
+  const months = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' }
+  ];
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+
+
+  // Handle edit product navigation
+  const handleEditProduct = (product) => {
+    setSelectedProductForEdit(product);
+    setActiveTab('edit-product');
+    setSidebarOpen(false);
+  };
+
+  // Handle view product details navigation
+  const handleViewProduct = (product) => {
+    setSelectedProductForDetails(product);
+    setActiveTab('product-details');
+    setSidebarOpen(false);
+  };
+
+  // Handle delete product
+  const handleDeleteProduct = async (product) => {
+    if (window.confirm('Are you sure you want to delete this product?')) {
+      try {
+        const response = await fetch(`${API_BASE}/products/${product._id}`, {
+          method: 'DELETE',
+        });
+        
+        if (response.ok) {
+          alert('Product deleted successfully');
+          // Refresh the current view
+          if (activeTab === 'products') {
+            // You might want to trigger a refresh of the ViewProducts component
+            window.location.reload();
+          } else if (activeTab === 'product-details') {
+            // Navigate back to products list
+            setActiveTab('products');
+            setSelectedProductForDetails(null);
+          }
+        } else {
+          alert('Failed to delete product');
+        }
+      } catch (error) {
+        console.error('Error deleting product:', error);
+        alert('Error deleting product');
+      }
+    }
+  };
+
+  // Handle back navigation from product details
+  const handleBackFromDetails = () => {
+    setSelectedProductForDetails(null);
+    setActiveTab('products');
+  };
+
+  // Handle edit from product details
+  const handleEditFromDetails = (product) => {
+    // If product is passed from ProductDetails component, use it
+    // Otherwise use the selected product
+    const productToEdit = product || selectedProductForDetails;
+    setSelectedProductForEdit(productToEdit);
+    setActiveTab('edit-product');
+  };
+
+  // Fetch dashboard stats
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_BASE}/dashboard/stats`);
+      const data = await response.json();
+      
+      if (data.success) {
+        setStats(data.stats);
+      }
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  }, []);
+
+  // Fetch analytics data
+  const fetchAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    try {
+      // Sales Overview
+      const salesResponse = await fetch(`${API_BASE}/analytics/sales-overview?period=${analyticsPeriod}&year=${analyticsYear}`);
+      const salesData = await salesResponse.json();
+      if (salesData.success) {
+        setSalesData(salesData.data);
+      }
+
+      // Product Performance
+      const productResponse = await fetch(`${API_BASE}/analytics/product-performance?year=${analyticsYear}&month=${analyticsMonth}`);
+      const productData = await productResponse.json();
+      if (productData.success) {
+        setProductPerformance(productData.data);
+      }
+
+      // Category Performance
+      const categoryResponse = await fetch(`${API_BASE}/analytics/category-performance?year=${analyticsYear}`);
+      const categoryData = await categoryResponse.json();
+      if (categoryData.success) {
+        setCategoryPerformance(categoryData.data);
+      }
+
+      // Revenue Metrics
+      const revenueResponse = await fetch(`${API_BASE}/analytics/revenue-metrics`);
+      const revenueData = await revenueResponse.json();
+      if (revenueData.success) {
+        setRevenueMetrics(revenueData.metrics);
+      }
+    } catch (error) {
+      console.error('Error fetching analytics:', error);
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, [analyticsPeriod, analyticsYear, analyticsMonth]);
+
+  // Generate sample data
+  const generateSampleData = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_BASE}/generate-sample-data`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        alert(`Generated ${data.salesGenerated} sample sales records`);
+        fetchAnalytics();
+      } else {
+        alert('Error generating sample data: ' + data.message);
+      }
+    } catch (error) {
+      console.error('Error generating sample data:', error);
+      alert('Error generating sample data');
+    }
+  }, [fetchAnalytics]);
+
+  // Effects
+  useEffect(() => {
+    if (activeTab === 'dashboard') {
+      fetchStats();
+    }
+  }, [activeTab, fetchStats]);
+
+  useEffect(() => {
+    if (activeTab === 'analytics') {
+      fetchAnalytics();
+    }
+  }, [activeTab, fetchAnalytics]);
+
+  const formatChartData = (data) => {
+    if (!data || data.length === 0) return [];
+    
+    return data.map(item => {
+      let label;
+      if (analyticsPeriod === 'daily') {
+        label = new Date(item._id).toLocaleDateString();
+      } else if (analyticsPeriod === 'weekly') {
+        label = `Week ${item._id.week}, ${item._id.year}`;
+      } else if (analyticsPeriod === 'monthly') {
+        label = months.find(m => m.value === item._id)?.label || `Month ${item._id}`;
+      } else if (analyticsPeriod === 'yearly') {
+        label = item._id.toString();
+      }
+      
+      return {
+        name: label,
+        sales: item.total_sales,
+        orders: item.total_orders,
+        quantity: item.total_quantity
+      };
+    });
+  };
+
+  // Analytics Component
+  const Analytics = () => {
+    const chartData = formatChartData(salesData);
+    const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+
+    return (
+      <div className="space-y-6">
+        {/* Analytics Header */}
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <h2 className="text-2xl font-bold text-gray-800">Analytics Dashboard</h2>
+            <div className="flex flex-wrap gap-3">
+              <select
+                value={analyticsPeriod}
+                onChange={(e) => setAnalyticsPeriod(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {periods.map(period => (
+                  <option key={period} value={period}>
+                    {period.charAt(0).toUpperCase() + period.slice(1)}
+                  </option>
+                ))}
+              </select>
+              
+              <select
+                value={analyticsYear}
+                onChange={(e) => setAnalyticsYear(parseInt(e.target.value))}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {[2023, 2024, 2025].map(year => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
+              
+              <select
+                value={analyticsMonth}
+                onChange={(e) => setAnalyticsMonth(parseInt(e.target.value))}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {months.map(month => (
+                  <option key={month.value} value={month.value}>
+                    {month.label}
+                  </option>
+                ))}
+              </select>
+              
+              <button
+                onClick={fetchAnalytics}
+                disabled={analyticsLoading}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${analyticsLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              
+              <button
+                onClick={generateSampleData}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+              >
+                <Upload className="w-4 h-4" />
+                Generate Sample Data
+              </button>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+
+        {/* Revenue Metrics */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Today's Revenue</p>
+                <p className="text-2xl font-bold text-green-600">${revenueMetrics.today || 0}</p>
+              </div>
+              <DollarSign className="w-8 h-8 text-green-500" />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Monthly Revenue</p>
+                <p className="text-2xl font-bold text-blue-600">${revenueMetrics.month || 0}</p>
+                <p className="text-xs text-gray-500">
+                  {revenueMetrics.monthGrowth >= 0 ? '+' : ''}{revenueMetrics.monthGrowth || 0}% from last month
+                </p>
+              </div>
+              <BarChart3 className="w-8 h-8 text-blue-500" />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Yearly Revenue</p>
+                <p className="text-2xl font-bold text-purple-600">${revenueMetrics.year || 0}</p>
+              </div>
+              <TrendingUp className="w-8 h-8 text-purple-500" />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Avg Order Value</p>
+                <p className="text-2xl font-bold text-orange-600">
+                  ${((revenueMetrics.month || 0) / Math.max(salesData.reduce((acc, item) => acc + (item.total_orders || 0), 0), 1)).toFixed(2)}
+                </p>
+              </div>
+              <ShoppingBag className="w-8 h-8 text-orange-500" />
+            </div>
+          </div>
+        </div>
+
+        {/* Sales Overview Chart */}
+        <div className="bg-white rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold mb-4">Sales Overview ({analyticsPeriod})</h3>
+          {analyticsLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Area type="monotone" dataKey="sales" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.6} />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Orders Chart */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4">Orders Trend</h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Line type="monotone" dataKey="orders" stroke="#10B981" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Category Performance Pie Chart */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4">Category Performance</h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <PieChart>
+                <Pie
+                  data={categoryPerformance}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({name, percent}) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="total_sales"
+                >
+                  {categoryPerformance.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Product Performance Table */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="p-6 border-b">
+            <h3 className="text-lg font-semibold">Top Performing Products</h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sales</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Orders</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Views</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Conversion</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {productPerformance.slice(0, 10).map((product, index) => (
+                  <tr key={index} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">{product._id.product_name}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+                        {product._id.category}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      ${product.total_sales.toFixed(2)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {product.total_orders}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {product.total_quantity}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {product.views}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {product.conversion_rate}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Category Stats */}
+        <div className="bg-white rounded-lg shadow p-6">
+          <h3 className="text-lg font-semibold mb-4">Category Revenue Breakdown</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {categoryPerformance.map((category, index) => (
+              <div key={index} className="border rounded-lg p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-medium text-gray-800">{category._id}</h4>
+                  <div className="w-4 h-4 rounded-full" style={{backgroundColor: COLORS[index % COLORS.length]}}></div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Revenue:</span>
+                    <span className="text-sm font-medium">${category.total_sales.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Orders:</span>
+                    <span className="text-sm font-medium">{category.total_orders}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600">Avg Order:</span>
+                    <span className="text-sm font-medium">${category.avg_order_value.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Dashboard Component
+  const Dashboard = () => {
+    const ProductImageDisplay = ({ product }) => {
+      let images = [];
+      
+      if (product.images && Array.isArray(product.images)) {
+        images = product.images.filter(img => img && img.trim() !== '');
+      } else if (product.image) {
+        images = [product.image];
+      }
+
+      if (images.length === 0) {
+        return (
+          <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center mr-3">
+            <ImageIcon className="w-5 h-5 text-gray-400" />
+          </div>
+        );
+      }
+
+      return (
+        <div className="flex items-center mr-3">
+          <img 
+            src={images[0]} 
+            alt={product.name} 
+            className="w-10 h-10 rounded object-cover" 
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        </div>
+      );
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Total Products</p>
+                <p className="text-2xl font-bold">{stats.totalProducts || 0}</p>
+              </div>
+              <Package className="w-8 h-8 text-blue-500" />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Active Products</p>
+                <p className="text-2xl font-bold">{stats.activeProducts || 0}</p>
+              </div>
+              <Eye className="w-8 h-8 text-green-500" />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Inactive Products</p>
+                <p className="text-2xl font-bold">{stats.inactiveProducts || 0}</p>
+              </div>
+              <EyeOff className="w-8 h-8 text-red-500" />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">Categories</p>
+                <p className="text-2xl font-bold">{stats.categoryStats?.length || 0}</p>
+              </div>
+              <ShoppingBag className="w-8 h-8 text-purple-500" />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4">Products by Category</h3>
+            <div className="space-y-3">
+              {stats.categoryStats?.map((cat, index) => (
+                <div key={index} className="flex justify-between items-center">
+                  <span className="text-gray-700">{cat._id}</span>
+                  <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">{cat.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4">Recent Products</h3>
+            <div className="space-y-3">
+              {stats.recentProducts?.map((product, index) => (
+                <div key={index} className="flex items-center space-x-3">
+                  <ProductImageDisplay product={product} />
+                  <div>
+                    <p className="text-sm font-medium">{product.name}</p>
+                    <p className="text-xs text-gray-500">${product.new_price}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      {/* Mobile menu button */}
+      <div className="lg:hidden fixed top-4 left-4 z-50">
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          className="bg-white p-2 rounded-lg shadow-md"
         >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          <Menu className="w-6 h-6" />
+        </button>
+      </div>
+
+      {/* Enhanced Sidebar with E-commerce Module */}
+      <div className={`fixed inset-y-0 left-0 z-40 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="p-6 border-b">
+          <h1 className="text-xl font-bold text-gray-800">Admin Panel</h1>
+        </div>
+        
+        <nav className="mt-6">
+  <div className="px-4 space-y-2">
+    <button
+      onClick={() => {
+        setActiveTab('dashboard');
+        setSidebarOpen(false);
+      }}
+      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+        activeTab === 'dashboard' 
+          ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-700' 
+          : 'text-gray-600 hover:bg-gray-50'
+      }`}
+    >
+      <Home className="w-5 h-5" />
+      Dashboard
+    </button>
+
+    {/* E-commerce Module with Dropdown */}
+    <div className="space-y-1">
+      <button
+        onClick={() => setEcommerceOpen(!ecommerceOpen)}
+        className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-colors ${
+          ['add-product', 'products', 'product-details', 'edit-product'].includes(activeTab)
+            ? 'bg-blue-50 text-blue-700'
+            : 'text-gray-600 hover:bg-gray-50'
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <Store className="w-5 h-5" />
+          E-commerce
+        </div>
+        {ecommerceOpen ? (
+          <ChevronUp className="w-4 h-4" />
+        ) : (
+          <ChevronDown className="w-4 h-4" />
+        )}
+      </button>
+
+      {/* E-commerce Dropdown */}
+      <div className={`ml-4 space-y-1 transition-all duration-200 ${ecommerceOpen ? 'block' : 'hidden'}`}>
+        <button
+          onClick={() => {
+            setActiveTab('add-product');
+            setSidebarOpen(false);
+          }}
+          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+            activeTab === 'add-product' 
+              ? 'bg-blue-100 text-blue-700' 
+              : 'text-gray-600 hover:bg-gray-50'
+          }`}
         >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          <Plus className="w-4 h-4" />
+          Add Product
+        </button>
+        
+        <button
+          onClick={() => {
+            setActiveTab('products');
+            setSidebarOpen(false);
+          }}
+          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+            activeTab === 'products' 
+              ? 'bg-blue-100 text-blue-700' 
+              : 'text-gray-600 hover:bg-gray-50'
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          View Products
+        </button>
+        
+        <button
+          onClick={() => {
+            setActiveTab('product-details');
+            setSidebarOpen(false);
+          }}
+          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+            activeTab === 'product-details' 
+              ? 'bg-blue-100 text-blue-700' 
+              : 'text-gray-600 hover:bg-gray-50'
+          }`}
+        >
+          <Eye className="w-4 h-4" />
+          Product Details
+        </button>
+        
+        <button
+          onClick={() => {
+            setActiveTab('edit-product');
+            setSidebarOpen(false);
+          }}
+          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+            activeTab === 'edit-product' 
+              ? 'bg-blue-100 text-blue-700' 
+              : 'text-gray-600 hover:bg-gray-50'
+          }`}
+        >
+          <Edit className="w-4 h-4" />
+          Edit Product
+        </button>
+      </div>
+    </div>
+
+    {/* NEW: Orders Section */}
+    <button
+      onClick={() => {
+        setActiveTab('orders');
+        setSidebarOpen(false);
+      }}
+      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+        activeTab === 'orders' 
+          ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-700' 
+          : 'text-gray-600 hover:bg-gray-50'
+      }`}
+    >
+      <ShoppingBag className="w-5 h-5" />
+      Orders
+    </button>
+
+    <button
+      onClick={() => {
+        setActiveTab('analytics');
+        setSidebarOpen(false);
+      }}
+      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+        activeTab === 'analytics' 
+          ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-700' 
+          : 'text-gray-600 hover:bg-gray-50'
+      }`}
+    >
+      <BarChart3 className="w-5 h-5" />
+      Analytics
+    </button>
+  </div>
+</nav>
+      </div>
+
+      {/* Overlay for mobile */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Main content */}
+      <div className="lg:ml-64 min-h-screen">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="px-6 py-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-semibold text-gray-800 capitalize">
+                {activeTab === 'add-product' ? 'Add Product' : 
+                 activeTab === 'product-details' ? 'Product Details' :
+                 activeTab === 'edit-product' ? 'Edit Product' : activeTab}
+              </h2>
+              <div className="flex items-center gap-4">
+                {(activeTab === 'products' || activeTab === 'add-product' || 
+                  activeTab === 'product-details' || activeTab === 'edit-product') && (
+                  <button
+                    onClick={() => setActiveTab('add-product')}
+                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Product
+                  </button>
+                )}
+                <span className="text-sm text-gray-600">
+                  Welcome, Admin
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Content */}
+       <main className="p-6">
+  {activeTab === 'dashboard' && <Dashboard />}
+  
+  {activeTab === 'products' && (
+    <ViewProducts 
+      onEditProduct={handleEditProduct}
+      onViewProduct={handleViewProduct}
+      onDeleteProduct={handleDeleteProduct}
+    />
+  )}
+  
+  {activeTab === 'add-product' && <AddProductPage />}
+  
+  {/* NEW: Orders Tab */}
+  {activeTab === 'orders' && <AdminOrders />}
+  
+  {activeTab === 'analytics' && <Analytics />}
+  
+  {activeTab === 'product-details' && (
+    selectedProductForDetails ? (
+      <ProductDetailsPage 
+        productId={selectedProductForDetails.id || selectedProductForDetails._id}
+        onEdit={handleEditFromDetails}
+        onDelete={() => handleDeleteProduct(selectedProductForDetails)}
+        onBack={handleBackFromDetails}
+      />
+    ) : (
+      <div className="bg-white rounded-lg shadow p-6">
+        <h3 className="text-lg font-semibold mb-4">Product Details</h3>
+        <p className="text-gray-600 mb-4">
+          Select a product from the products list to view detailed information.
+        </p>
+        <button
+          onClick={() => setActiveTab('products')}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <Package className="w-4 h-4" />
+          Go to Products List
+        </button>
+      </div>
+    )
+  )}
+  
+  {activeTab === 'edit-product' && (
+    selectedProductForEdit ? (
+      <EditProductPage 
+        product={selectedProductForEdit}
+        onSave={() => {
+          setActiveTab('products');
+          setSelectedProductForEdit(null);
+        }}
+        onCancel={() => {
+          setActiveTab('products');
+          setSelectedProductForEdit(null);
+        }}
+      />
+    ) : (
+      <div className="bg-white rounded-lg shadow p-6">
+        <h3 className="text-lg font-semibold mb-4">Edit Product</h3>
+        <p className="text-gray-600 mb-4">
+          Select a product from the products list to edit.
+        </p>
+        <button
+          onClick={() => setActiveTab('products')}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <Package className="w-4 h-4" />
+          Go to Products List
+        </button>
+      </div>
+    )
+  )}
+</main>
+      </div>
     </div>
   );
 }
+
+export default AdminPanel;
