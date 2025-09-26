@@ -156,7 +156,7 @@ const EditProductPage = ({ product, onSave, onCancel }) => {
       }
     } catch (error) {
       console.error('Error uploading images:', error);
-      alert('Error uploading images: ' + error.message);
+      alert('Error uploading images:' + error.message);
     } finally {
       setUploadingImages(false);
     }
@@ -218,7 +218,7 @@ const EditProductPage = ({ product, onSave, onCancel }) => {
       }
     } catch (error) {
       console.error('Error updating product:', error);
-      alert('Error updating product: ' + error.message);
+      alert('Error updating product:' + error.message);
     } finally {
       setLoading(false);
     }

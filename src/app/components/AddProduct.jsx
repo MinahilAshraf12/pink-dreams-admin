@@ -227,11 +227,11 @@ import { Upload, Star, X, Globe, Settings,  Save,
         setActiveTab('products');
         alert('Product added successfully!');
       } else {
-        alert('Error adding product: ' + data.message);
+        alert('Error adding product:' + data.message);
       }
     } catch (error) {
       console.error('Error adding product:', error);
-      alert('Error adding product: ' + error.message);
+      alert('Error adding product:' + error.message);
     } finally {
       setSaving(false);
     }

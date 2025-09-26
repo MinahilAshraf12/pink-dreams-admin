@@ -209,7 +209,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL;
         alert(`Generated ${data.salesGenerated} sample sales records`);
         fetchAnalytics();
       } else {
-        alert('Error generating sample data: ' + data.message);
+        alert('Error generating sample data:' + data.message);
       }
     } catch (error) {
       console.error('Error generating sample data:', error);
@@ -325,7 +325,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL;
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">Today's Revenue</p>
+                <p className="text-sm text-gray-600">Today Revenue</p>
                 <p className="text-2xl font-bold text-green-600">${revenueMetrics.today || 0}</p>
               </div>
               <DollarSign className="w-8 h-8 text-green-500" />
